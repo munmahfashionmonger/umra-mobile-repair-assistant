@@ -1,0 +1,1 @@
+{"name":"Universal Mobile Repair Assistant","short_name":"UMRA","description":"Bilingual mobile repair guidance and records","start_url":"./index.html","display":"standalone","background_color":"#f4f7fb","theme_color":"#102b52","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
