@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,18 +29,31 @@ jobs:
           gradle-version: '8.9'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
       - name: Create Android app source
         shell: bash
         run: |
           mkdir -p app/src/main/java/com/umra/assistant
+
           cat > settings.gradle <<'GRADLE'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
           rootProject.name = 'UMRA'
           include ':app'
           GRADLE
@@ -51,10 +65,14 @@ jobs:
           GRADLE
 
           cat > app/build.gradle <<'GRADLE'
-          plugins { id 'com.android.application' }
+          plugins {
+              id 'com.android.application'
+          }
+
           android {
               namespace 'com.umra.assistant'
               compileSdk 35
+
               defaultConfig {
                   applicationId 'com.umra.assistant'
                   minSdk 23
@@ -68,12 +86,21 @@ jobs:
           cat > app/src/main/AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
-              <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="UMRA" android:usesCleartextTraffic="false">
-                  <activity android:name=".MainActivity" android:exported="true">
+
+              <application
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar"
+                  android:label="UMRA"
+                  android:usesCleartextTraffic="false">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
+
                   </activity>
               </application>
           </manifest>
@@ -97,44 +124,72 @@ jobs:
 
           public class MainActivity extends Activity {
               private WebView webView;
-              private static final String SITE = "https://munmahfashionmonger.github.io/umra-mobile-repair-assistant/";
 
-              @Override public void onCreate(Bundle state) {
+              private static final String SITE =
+                  "https://munmahfashionmonger.github.io/umra-mobile-repair-assistant/";
+
+              @Override
+              public void onCreate(Bundle state) {
                   super.onCreate(state);
+
                   webView = new WebView(this);
                   setContentView(webView);
+
                   webView.getSettings().setJavaScriptEnabled(true);
                   webView.getSettings().setDomStorageEnabled(true);
                   webView.getSettings().setAllowFileAccess(false);
                   webView.getSettings().setAllowContentAccess(false);
-                  webView.addJavascriptInterface(new DeviceBridge(), "UMRADevice");
+
+                  webView.addJavascriptInterface(
+                      new DeviceBridge(), "UMRADevice"
+                  );
+
                   webView.setWebChromeClient(new WebChromeClient());
+
                   webView.setWebViewClient(new WebViewClient() {
-                      @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(
+                          WebView view, WebResourceRequest request
+                      ) {
                           String host = request.getUrl().getHost();
-                          return host == null || !host.equals("munmahfashionmonger.github.io");
+                          return host == null ||
+                              !host.equals("munmahfashionmonger.github.io");
                       }
-                      @Override public void onPageFinished(WebView view, String url) {
+
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
                           super.onPageFinished(view, url);
                           addDetectionPanel();
                       }
                   });
+
                   webView.loadUrl(SITE);
               }
 
               private void addDetectionPanel() {
-                  String js = "(function(){if(document.getElementById('umra-auto-device'))return;"
-                      + "var p=document.createElement('div');p.id='umra-auto-device';"
+                  String js =
+                      "(function(){if(document.getElementById('umra-auto-device'))return;"
+                      + "var p=document.createElement('div');"
+                      + "p.id='umra-auto-device';"
                       + "p.style='position:fixed;z-index:2147483647;bottom:12px;left:10px;right:10px;background:#101827;color:white;padding:12px;border-radius:12px;font:14px Arial;box-shadow:0 2px 12px #0008';"
                       + "p.innerHTML='<b>UMRA Automatic Device Detection</b><br><button id=umra-detect style=\"margin-top:8px;padding:9px 12px;border:0;border-radius:8px;background:#2457d6;color:white;font-weight:bold\">Detect this phone</button><pre id=umra-device-result style=\"white-space:pre-wrap;margin:8px 0 0;max-height:150px;overflow:auto\">Tap the button to read device details.</pre>';"
-                      + "document.body.appendChild(p);document.getElementById('umra-detect').onclick=function(){try{var d=JSON.parse(UMRADevice.getDeviceInfo());document.getElementById('umra-device-result').textContent='Brand: '+d.brand+'\\nManufacturer: '+d.manufacturer+'\\nModel: '+d.model+'\\nAndroid: '+d.android+' (SDK '+d.sdk+')\\nDevice: '+d.device+'\\nRAM: '+d.ram+'\\nStorage: '+d.storage+'\\nBuild: '+d.build;}catch(e){document.getElementById('umra-device-result').textContent='Could not read device information: '+e;}};})();";
+                      + "document.body.appendChild(p);"
+                      + "document.getElementById('umra-detect').onclick=function(){"
+                      + "try{var d=JSON.parse(UMRADevice.getDeviceInfo());"
+                      + "document.getElementById('umra-device-result').textContent="
+                      + "'Brand: '+d.brand+'\\nManufacturer: '+d.manufacturer+'\\nModel: '+d.model+'\\nAndroid: '+d.android+' (SDK '+d.sdk+')\\nDevice: '+d.device+'\\nRAM: '+d.ram+'\\nStorage: '+d.storage+'\\nBuild: '+d.build;"
+                      + "}catch(e){document.getElementById('umra-device-result').textContent='Could not read device information: '+e;}"
+                      + "};})();";
+
                   webView.evaluateJavascript(js, null);
               }
 
               private class DeviceBridge {
-                  @JavascriptInterface public String getDeviceInfo() {
+                  @JavascriptInterface
+                  public String getDeviceInfo() {
                       try {
                           JSONObject j = new JSONObject();
+
                           j.put("brand", Build.BRAND);
                           j.put("manufacturer", Build.MANUFACTURER);
                           j.put("model", Build.MODEL);
@@ -143,20 +198,46 @@ jobs:
                           j.put("device", Build.DEVICE);
                           j.put("product", Build.PRODUCT);
                           j.put("build", Build.DISPLAY);
-                          j.put("abis", android.text.TextUtils.join(", ", Build.SUPPORTED_ABIS));
-                          ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
-                          ((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
-                          j.put("ram", String.format("%.1f GB total", mi.totalMem / 1073741824.0));
-                          StatFs fs = new StatFs(Environment.getDataDirectory().getPath());
-                          j.put("storage", String.format("%.1f GB total", fs.getTotalBytes() / 1073741824.0));
+                          j.put("abis", android.text.TextUtils.join(
+                              ", ", Build.SUPPORTED_ABIS
+                          ));
+
+                          ActivityManager.MemoryInfo mi =
+                              new ActivityManager.MemoryInfo();
+
+                          ((ActivityManager)getSystemService(
+                              ACTIVITY_SERVICE
+                          )).getMemoryInfo(mi);
+
+                          j.put("ram", String.format(
+                              "%.1f GB total",
+                              mi.totalMem / 1073741824.0
+                          ));
+
+                          StatFs fs = new StatFs(
+                              Environment.getDataDirectory().getPath()
+                          );
+
+                          j.put("storage", String.format(
+                              "%.1f GB total",
+                              fs.getTotalBytes() / 1073741824.0
+                          ));
+
                           return j.toString();
-                      } catch (Exception e) { return "{}"; }
+
+                      } catch (Exception e) {
+                          return "{}";
+                      }
                   }
               }
 
-              @Override public void onBackPressed() {
-                  if (webView != null && webView.canGoBack()) webView.goBack();
-                  else super.onBackPressed();
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
               }
           }
           JAVA
